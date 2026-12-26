@@ -52,3 +52,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-tfr-calc
 ## 已知限制與下一步
 - 實際 Agenzia delle Entrate 分離課稅復算採用離職前 5 年平均 IRPEF 稅率，企業預扣採用當年級距；公債比例較高之 Fondo Pensione 保守型部位享 12.5% 優惠稅率（本試算預設採標準 20% 稅率保守估計）。
 - 待 GH 發布員統一建倉推送並啟用 Pages 后，於轉正（移除 `Beta`）前再依 `PERSONA-QA.md` 執行 5 角色黑盒假人驗貨。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T23:56:10.482Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/it-tfr-calc（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/it-tfr-calc/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs it-tfr-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
