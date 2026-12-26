@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IT TFR Severance & Fund — compare Italian TFR in company (RAL/13.5 + 1.5% + 75% ISTAT, separate IRPEF) vs Fondo Pensione (15% down to 9% exit tax) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IT TFR Severance & Fund">
+  <meta property="og:description" content="Compare Italian TFR in company vs Fondo Pensione net payout after tax offline.">
+  <title>IT TFR Severance &amp; Fund</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IT TFR Severance &amp; Fund</strong>
+          <span class="region-badge" data-text="regionBadge">IT Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Net after-tax advantage at exit</span>
+        <span id="statusPill" class="status-pill" data-status="fund">Fondo Pensione leads</span>
+      </div>
+      <div class="hero-metric">
+        <output id="advantageValue" dir="ltr">+€0</output>
+        <span id="heroSub" class="sub-metric num"></span>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-cell compare-fund">
+          <span class="muted" data-text="fundNetLabel">Fondo Pensione (net)</span>
+          <strong id="fundNetValue" class="num accent-text" dir="ltr">€0</strong>
+        </div>
+        <div class="compare-cell compare-tfr">
+          <span class="muted" data-text="tfrNetLabel">TFR in company (net)</span>
+          <strong id="tfrNetValue" class="num" dir="ltr">€0</strong>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="annualTfrLabel">Annual TFR accrual</span>
+        <strong id="annualTfrValue" class="num" dir="ltr">€0 / yr</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="matchLabel">Contribution scenario</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-match="0" data-text="matchTfrOnly">TFR only (0% extra)</button>
+          <button type="button" class="mode-btn" data-match="1.5" data-text="matchCcnl">+1.5% CCNL employer match</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="ral" class="label" data-text="ralLabel">Gross annual salary — RAL (€)</label>
+          <div class="stepper">
+            <button id="ralDown" type="button" aria-label="−2,000">−2k</button>
+            <input id="ral" type="number" inputmode="numeric" min="10000" max="300000" step="500" value="35000">
+            <button id="ralUp" type="button" aria-label="+2,000">+2k</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="years" class="label" data-text="yearsLabel">Horizon (years)</label>
+          <div class="stepper">
+            <button id="yearsDown" type="button" aria-label="−1">−1</button>
+            <input id="years" type="number" inputmode="numeric" min="1" max="45" step="1" value="20">
+            <button id="yearsUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="yearsRange" type="range" min="1" max="45" step="1" value="20" aria-label="Horizon slider">
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="istat" class="label" data-text="istatLabel">ISTAT FOI inflation (%/yr)</label>
+          <div class="stepper">
+            <button id="istatDown" type="button" aria-label="−0.5">−0.5</button>
+            <input id="istat" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="2.0">
+            <button id="istatUp" type="button" aria-label="+0.5">+0.5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ret" class="label" data-text="retLabel">Fund gross return (%/yr)</label>
+          <div class="stepper">
+            <button id="retDown" type="button" aria-label="−0.5">−0.5</button>
+            <input id="ret" type="number" inputmode="decimal" min="-2" max="12" step="0.1" value="4.0">
+            <button id="retUp" type="button" aria-label="+0.5">+0.5</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 id="chartTitle" class="chart-title">Net Payout Trajectory</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-fund"></i><span data-text="chartLegendFund">Fondo Pensione</span></span>
+          <span class="leg-item"><i class="swatch swatch-tfr"></i><span data-text="chartLegendTfr">TFR in company</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="compareSvg" viewBox="0 0 640 236" role="img" aria-label="TFR vs Fondo Pensione net payout chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectYear" class="label" data-text="inspectLabel">Inspect exit at year</label>
+        <strong id="inspectVal" class="num" dir="ltr">20</strong>
+      </div>
+      <input id="inspectYear" type="range" min="1" max="20" step="1" value="20">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdFundStock">Fund gross + return</span>
+          <strong id="bdFundStock" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdFundTax">Fund exit + 20% tax</span>
+          <strong id="bdFundTax" class="num" dir="ltr">−€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTfrStock">TFR gross + reval.</span>
+          <strong id="bdTfrStock" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTfrTax">TFR IRPEF + 17% tax</span>
+          <strong id="bdTfrTax" class="num" dir="ltr">−€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="share" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span data-text="share">Share</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="irpefHeading">IRPEF Tax Brackets</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-irpef="2026" data-text="irpef2026">2026 Law (23% / 33% / 43%)</button>
+        <button type="button" class="rule-btn" data-irpef="2025" data-text="irpef2025">2025 Law (23% / 35% / 43%)</button>
+      </div>
+      <h3 data-text="inpsHeading">Statutory 0.50% INPS Deduction</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-inps="1" data-text="inpsOn">Deduct 0.50% INPS (6.91% net)</button>
+        <button type="button" class="rule-btn" data-inps="0" data-text="inpsOff">Gross RAL / 13.5 only (7.41%)</button>
+      </div>
+      <p data-text="rulesNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="it-tfr-calc.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-tfr-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
