@@ -80,7 +80,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "IT TFR vs Fondo Pensione ({years}y · RAL €{ral})\nTFR in company (net): €{tfrNet} (IRPEF {tfrRate}%)\nFondo Pensione (net): €{fundNet} (Exit tax {fundRate}%)\nDifference: {diff} · ISTAT {istat}% · Fund {ret}%/yr"
+    "summaryTemplate": "IT TFR vs Fondo Pensione ({years}y · RAL €{ral})\nTFR in company (net): €{tfrNet} (IRPEF {tfrRate}%)\nFondo Pensione (net): €{fundNet} (Exit tax {fundRate}%)\nDifference: {diff} · ISTAT {istat}% · Fund {ret}%/yr",
+    "shareApp": "Share this app"
   },
   "it": {
     "name": "Italiano",
@@ -159,7 +160,8 @@ const messages = {
     "latest": "Sei già all'ultima versione.",
     "updated": "Aggiornamento salvato. Si applicherà alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Riprova quando sei online.",
-    "summaryTemplate": "TFR vs Fondo Pensione ({years} anni · RAL €{ral})\nTFR in azienda (netto): €{tfrNet} (IRPEF {tfrRate}%)\nFondo Pensione (netto): €{fundNet} (Aliquota uscita {fundRate}%)\nDifferenza: {diff} · ISTAT {istat}% · Fondo {ret}%/anno"
+    "summaryTemplate": "TFR vs Fondo Pensione ({years} anni · RAL €{ral})\nTFR in azienda (netto): €{tfrNet} (IRPEF {tfrRate}%)\nFondo Pensione (netto): €{fundNet} (Aliquota uscita {fundRate}%)\nDifferenza: {diff} · ISTAT {istat}% · Fondo {ret}%/anno",
+    "shareApp": "Condividi questa app"
   }
 };
 
