@@ -1,0 +1,69 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IT-TFR-AMOUNT-001: Non-negative EUR with 2 decimals, dot decimal, comma grouping up to 300,000.00",
+      "regional": true
+    },
+    "ralField": {
+      "kind": "field",
+      "basis": "IT-TFR-FIELD-RAL: Invalid RAL retracts grossAnnualAccrualCents and recovers cleanly",
+      "regional": true
+    },
+    "yearsField": {
+      "kind": "field",
+      "basis": "IT-TFR-FIELD-YEARS: Invalid horizon retracts finalFundExitRatePpm and recovers cleanly",
+      "regional": true
+    },
+    "istatField": {
+      "kind": "field",
+      "basis": "IT-TFR-FIELD-ISTAT: Invalid ISTAT FOI retracts grossRevalRateBps and recovers cleanly",
+      "regional": true
+    },
+    "fundReturnField": {
+      "kind": "field",
+      "basis": "IT-TFR-FIELD-RETURN: Invalid fund return retracts fundNetReturnRatePpm and recovers cleanly",
+      "regional": true
+    },
+    "lawSpecRevalBoundary": {
+      "kind": "boundary",
+      "basis": "IT-TFR-BOUNDARY-REVAL: Art. 2120 c.c. revaluation at 0.0%, 2.0%, 4.0% ISTAT FOI on EUR 10,000",
+      "regional": true
+    },
+    "fondoExitTax15to35Boundary": {
+      "kind": "boundary",
+      "basis": "IT-TFR-BOUNDARY-FONDO-EXIT: D.Lgs. 252/2005 exit tax step down at 15y, 16y, 35y",
+      "regional": true
+    },
+    "irpef2026BracketBoundary": {
+      "kind": "boundary",
+      "basis": "IT-TFR-BOUNDARY-IRPEF2026: Art. 19 TUIR separate IRPEF across 28k and 50k thresholds (no INPS 0.50%)",
+      "regional": true
+    },
+    "fundVsTfrComparison": {
+      "kind": "comparison",
+      "basis": "IT-TFR-COMPARE-DUALITY: Negated net payout minCost comparison (index 0=Fondo, 1=TFR, exact tie)",
+      "regional": true
+    }
+  }
+}

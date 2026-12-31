@@ -1,0 +1,634 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "it-tfr-calc",
+  "cases": [
+    {
+      "id": "IT-TFR-LAWSPEC-01-RAL-27K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "docs/LAW-SPEC.md#Case-1"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "1",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": false,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "10000"
+      },
+      "expected": {
+        "grossAnnualAccrualCents": "200000",
+        "annualTfrNetCents": "200000"
+      },
+      "derivation": [
+        "Art. 2120 c.c.: RAL / 13.5 = 27,000 / 13.5 = 2,000.00 EUR exact (200,000 cents)."
+      ]
+    },
+    {
+      "id": "IT-TFR-LAWSPEC-02-RAL-40K5",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "docs/LAW-SPEC.md#Case-2"
+      ],
+      "input": {
+        "ral": "40500",
+        "years": "1",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": false,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "10000"
+      },
+      "expected": {
+        "grossAnnualAccrualCents": "300000",
+        "annualTfrNetCents": "300000"
+      },
+      "derivation": [
+        "Art. 2120 c.c.: RAL / 13.5 = 40,500 / 13.5 = 3,000.00 EUR exact (300,000 cents)."
+      ]
+    },
+    {
+      "id": "IT-TFR-LAWSPEC-03-REVAL-2PCT",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "L-190-2014",
+        "docs/LAW-SPEC.md#Case-3"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "1",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "10000"
+      },
+      "expected": {
+        "grossRevalRateBps": "300",
+        "grossRevalCents": "30000",
+        "revalTax17Cents": "5100",
+        "netRevalCents": "24900"
+      },
+      "derivation": [
+        "Gross revaluation rate = 1.50% + 0.75 * 2.0% = 3.00% (300 bps).",
+        "Gross revaluation = 10,000 * 3.00% = 300.00 EUR (30,000 cents).",
+        "Substitute tax (17%) = 300.00 * 0.17 = 51.00 EUR (5,100 cents).",
+        "Net revaluation = 300.00 - 51.00 = 249.00 EUR (24,900 cents)."
+      ]
+    },
+    {
+      "id": "IT-TFR-LAWSPEC-04-REVAL-0PCT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "docs/LAW-SPEC.md#Case-4"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "1",
+        "istatInflation": "0.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "20000"
+      },
+      "expected": {
+        "grossRevalRateBps": "150",
+        "grossRevalCents": "30000",
+        "revalTax17Cents": "5100",
+        "netRevalCents": "24900"
+      },
+      "derivation": [
+        "At 0.0% ISTAT FOI inflation, statutory floor = 1.50% (150 bps).",
+        "Gross revaluation = 20,000 * 1.50% = 300.00 EUR; 17% tax = 51.00 EUR; net = 249.00 EUR."
+      ]
+    },
+    {
+      "id": "IT-TFR-LAWSPEC-05-REVAL-4PCT",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "L-190-2014",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "1",
+        "istatInflation": "4.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "10000"
+      },
+      "expected": {
+        "grossRevalRateBps": "450",
+        "grossRevalCents": "45000",
+        "revalTax17Cents": "7650",
+        "netRevalCents": "37350"
+      },
+      "derivation": [
+        "Gross revaluation rate = 1.50% + 0.75 * 4.0% = 4.50% (450 bps).",
+        "Gross revaluation = 10,000 * 4.50% = 450.00 EUR; 17% tax = 76.50 EUR; net = 373.50 EUR."
+      ]
+    },
+    {
+      "id": "IT-TFR-INPS05-NET-27K-1Y",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "L-297-1982"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "1",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "0"
+      },
+      "expected": {
+        "grossAnnualAccrualCents": "200000",
+        "inps05DeductionCents": "13500",
+        "annualTfrNetCents": "186500",
+        "finalTfrExitTaxCents": "42895",
+        "finalTfrNetCents": "143605",
+        "finalFundExitTaxCents": "27975",
+        "finalFundNetCents": "158525"
+      },
+      "derivation": [
+        "Gross TFR = 27,000 / 13.5 = 2,000.00 EUR; 0.50% INPS = 135.00 EUR; net accrual = 1,865.00 EUR.",
+        "Year 1 reference income = 1,865 * 12 = 22,380 EUR (<= 28,000 -> 23% IRPEF).",
+        "TFR exit tax = 1,865 * 23% = 428.95 EUR; net = 1,436.05 EUR.",
+        "Fund exit tax = 1,865 * 15% = 279.75 EUR; net = 1,585.25 EUR."
+      ]
+    },
+    {
+      "id": "IT-TFR-FONDO-EXIT-TAX-15Y-20Y-35Y",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "DLgs-252-2005"
+      ],
+      "input": {
+        "ral": "35000",
+        "years": "35",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "20",
+        "priorAccumulatedTfrEur": "0"
+      },
+      "expected": {
+        "inspFundExitRatePpm": "135000",
+        "finalFundExitRatePpm": "90000"
+      },
+      "derivation": [
+        "D.Lgs. 252/2005: 15.0% up to year 15, then -0.30%/yr, floor 9.0% at year 35+.",
+        "Year 20: 15.0% - 5 * 0.30% = 13.50% (135,000 ppm).",
+        "Year 35: 15.0% - 20 * 0.30% = 9.00% (90,000 ppm)."
+      ]
+    },
+    {
+      "id": "IT-TFR-IRPEF-2026-VS-2025-45K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Art-19-TUIR",
+        "Legge-di-Bilancio-2026"
+      ],
+      "input": {
+        "ral": "45000",
+        "years": "1",
+        "istatInflation": "2.0",
+        "fundReturn": "4.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": false,
+        "inspectYear": "1",
+        "priorAccumulatedTfrEur": "0"
+      },
+      "expected": {
+        "annualTfrNetCents": "333333",
+        "tfrExitRateBps": "2600",
+        "finalTfrExitTaxCents": "86667"
+      },
+      "derivation": [
+        "RAL 45,000 / 13.5 = 3,333.3333... EUR; refIncome = 40,000.00 EUR exact.",
+        "2026 IRPEF: 28,000 * 23% + 12,000 * 33% = 6,440 + 3,960 = 10,400 EUR -> avg rate = 26.00% (2,600 bps).",
+        "Year 1 TFR exit tax = 10,400 / 12 = 866.6667 EUR -> 866.67 EUR (86,667 cents)."
+      ]
+    },
+    {
+      "id": "IT-TFR-HIGH-INFLATION-TFR-LEADS",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "Codice-Civile-Art-2120",
+        "it-tfr-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "ral": "30000",
+        "years": "8",
+        "istatInflation": "6.0",
+        "fundReturn": "2.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": true,
+        "inspectYear": "8",
+        "priorAccumulatedTfrEur": "0"
+      },
+      "expected": {
+        "finalTfrNetCents": "1596084",
+        "finalFundNetCents": "1504978"
+      },
+      "derivation": [
+        "6.0% ISTAT FOI -> TFR gross reval 6.00%, net 4.98%/yr; 2.0% fund -> net 1.60%/yr.",
+        "Over 8 years, TFR compounding exceeds conservative fund net payout (historical regression case)."
+      ]
+    },
+    {
+      "id": "IT-TFR-ZERO-FUND-RETURN",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-tfr-2026",
+      "sourceRefs": [
+        "DLgs-252-2005"
+      ],
+      "input": {
+        "ral": "27000",
+        "years": "10",
+        "istatInflation": "2.0",
+        "fundReturn": "0.0",
+        "ccnlMatchPct": "0.0",
+        "irpefYear": "2026",
+        "deductInps05": false,
+        "inspectYear": "10",
+        "priorAccumulatedTfrEur": "0"
+      },
+      "expected": {
+        "finalFundPrincipalCents": "2000000",
+        "finalFundStockCents": "2000000",
+        "finalFundGainNetCents": "0",
+        "finalFundGainTaxCents": "0",
+        "finalFundExitTaxCents": "300000",
+        "finalFundNetCents": "1700000"
+      },
+      "derivation": [
+        "At 0.0% return and 2,000 EUR/yr for 10 years: fundStock = fundPrincipal = 20,000.00 EUR, gainTax = 0.",
+        "Exit tax at 15% = 3,000.00 EUR; net payout = 17,000.00 EUR exact (1,700,000 cents)."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IT-TFR-AMOUNT-001: Non-negative EUR with 2 decimals, dot decimal, comma grouping up to 300,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "30000000",
+      "grouped": [
+        "35,000.00",
+        3500000
+      ],
+      "extra": [
+        [
+          "27000",
+          2700000
+        ],
+        [
+          "40500.50",
+          4050050
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "300000.01",
+          null
+        ],
+        [
+          "35,00",
+          null
+        ],
+        [
+          "35.000,00",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "ralField": {
+        "basis": "IT-TFR-FIELD-RAL: Invalid RAL retracts grossAnnualAccrualCents and recovers cleanly",
+        "field": "ral",
+        "outputId": "grossAnnualAccrualCents",
+        "valid": [
+          "27000",
+          200000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "300000.01",
+            null
+          ],
+          [
+            "12.345",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "40500",
+            300000
+          ]
+        ]
+      },
+      "yearsField": {
+        "basis": "IT-TFR-FIELD-YEARS: Invalid horizon retracts finalFundExitRatePpm and recovers cleanly",
+        "field": "years",
+        "outputId": "finalFundExitRatePpm",
+        "valid": [
+          "20",
+          135000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "46",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "15",
+            150000
+          ],
+          [
+            "35",
+            90000
+          ]
+        ]
+      },
+      "istatField": {
+        "basis": "IT-TFR-FIELD-ISTAT: Invalid ISTAT FOI retracts grossRevalRateBps and recovers cleanly",
+        "field": "istatInflation",
+        "outputId": "grossRevalRateBps",
+        "valid": [
+          "2.0",
+          300
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.1",
+            null
+          ],
+          [
+            "10.1",
+            null
+          ],
+          [
+            "2.34",
+            null
+          ],
+          [
+            "0.0",
+            150
+          ],
+          [
+            "4.0",
+            450
+          ]
+        ]
+      },
+      "fundReturnField": {
+        "basis": "IT-TFR-FIELD-RETURN: Invalid fund return retracts fundNetReturnRatePpm and recovers cleanly",
+        "field": "fundReturn",
+        "outputId": "fundNetReturnRatePpm",
+        "valid": [
+          "4.0",
+          32000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-2.1",
+            null
+          ],
+          [
+            "12.1",
+            null
+          ],
+          [
+            "1.23",
+            null
+          ],
+          [
+            "-1.0",
+            -10000
+          ],
+          [
+            "0.0",
+            0
+          ],
+          [
+            "10.0",
+            80000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "lawSpecRevalBoundary": {
+        "basis": "IT-TFR-BOUNDARY-REVAL: Art. 2120 c.c. revaluation at 0.0%, 2.0%, 4.0% ISTAT FOI on EUR 10,000",
+        "field": "istatInflation",
+        "outputId": "netRevalCents",
+        "before": [
+          {
+            "priorAccumulatedTfrEur": "10000",
+            "istatInflation": "0.0"
+          },
+          12450
+        ],
+        "at": [
+          {
+            "priorAccumulatedTfrEur": "10000",
+            "istatInflation": "2.0"
+          },
+          24900
+        ],
+        "after": [
+          {
+            "priorAccumulatedTfrEur": "10000",
+            "istatInflation": "4.0"
+          },
+          37350
+        ]
+      },
+      "fondoExitTax15to35Boundary": {
+        "basis": "IT-TFR-BOUNDARY-FONDO-EXIT: D.Lgs. 252/2005 exit tax step down at 15y, 16y, 35y",
+        "field": "years",
+        "outputId": "finalFundExitRatePpm",
+        "before": [
+          "15",
+          150000
+        ],
+        "at": [
+          "16",
+          147000
+        ],
+        "after": [
+          "35",
+          90000
+        ]
+      },
+      "irpef2026BracketBoundary": {
+        "basis": "IT-TFR-BOUNDARY-IRPEF2026: Art. 19 TUIR separate IRPEF across 28k and 50k thresholds (no INPS 0.50%)",
+        "field": "ral",
+        "outputId": "tfrExitRateBps",
+        "before": [
+          {
+            "ral": "31500",
+            "deductInps05": false
+          },
+          2300
+        ],
+        "at": [
+          {
+            "ral": "31950",
+            "deductInps05": false
+          },
+          2314
+        ],
+        "after": [
+          {
+            "ral": "56250",
+            "deductInps05": false
+          },
+          2740
+        ]
+      }
+    },
+    "comparisons": {
+      "fundVsTfrComparison": {
+        "basis": "IT-TFR-COMPARE-DUALITY: Negated net payout minCost comparison (index 0=Fondo, 1=TFR, exact tie)",
+        "field": "ral",
+        "outputId": "compareOutcome",
+        "quotes": [
+          {
+            "input": {
+              "ral": "35000",
+              "years": "20",
+              "istatInflation": "2.0",
+              "fundReturn": "4.0",
+              "ccnlMatchPct": "0.0",
+              "irpefYear": "2026",
+              "deductInps05": true
+            },
+            "totals": [
+              -5977199,
+              -5040500
+            ]
+          },
+          {
+            "input": {
+              "ral": "30000",
+              "years": "8",
+              "istatInflation": "6.0",
+              "fundReturn": "2.0",
+              "ccnlMatchPct": "0.0",
+              "irpefYear": "2026",
+              "deductInps05": true
+            },
+            "totals": [
+              -1504978,
+              -1596084
+            ]
+          },
+          {
+            "input": {
+              "ral": "0",
+              "years": "10",
+              "istatInflation": "2.0",
+              "fundReturn": "4.0",
+              "ccnlMatchPct": "0.0",
+              "irpefYear": "2026",
+              "deductInps05": true
+            },
+            "totals": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -62,3 +62,45 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-tfr-calc
 - **公關佇列**：已透過 `publish-app.mjs it-tfr-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 wave3 IT-TFR-CALC-P2-001 基金明細把已反映的收益稅併入扣款列 local_candidate。Chrome 與離線版原例、邊界及恢復紀錄見 _codex-review/lifecycle-20261229/phase6/wave3/T4/it-tfr-calc.json。未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、10 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/it-tfr-calc.json。未提交、發布或獨立驗收。
+
+## v003 A 軌 `calculator-kit` 同位取代紀錄（2027-01-01）
+
+### 三方基準與保護
+- ① 線上正式部署版（`origin/main`）：`e3f6d60`（`v002`）
+- ② 換代前本機工作樹：`HEAD 2dc549b`（已含 `docs/LAW-SPEC.md` `R0-VERIFIED`）＋ 未提交 v003 候選變更（`IT-TFR-CALC-P2-001` `gainIncluded`、`data-region="IT"`、`#language` 收進 `<dialog>`、`copyWithSelection`、CSS grid 防護）— **全部完整保留**
+- ③ `calculator-kit` v1.1.0 同位取代候選版：`v003`（單倉獨立 R236）
+
+### Parity Matrix（零功能閹割）
+| Feature ID | 既有功能／賣點 | 狀態 | 驗證依據 |
+|---|---|---|---|
+| IT-01 | Art. 2120 c.c. `RAL / 13.5`（7.41%）與 L. 297/1982 `0.50%` INPS 扣繳（6.91%）切換 | `preserved` | Oracle 01/02/06 + 1,200 組對拍 |
+| IT-02 | `1.50% + 75% ISTAT FOI` 年度重估與 17% 替代稅（L. 190/2014） | `preserved` | Oracle 03/04/05 + R230 boundary |
+| IT-03 | Art. 19 TUIR 分離課稅 IRPEF 2026（23/33/43）與 2025（23/35/43）切換 | `preserved` | Oracle 08 + R230 boundary |
+| IT-04 | Fondo Pensione 20% 收益稅與 15%→9% 遞減離場稅（D.Lgs. 252/2005） | `preserved` | Oracle 07/10 + R230 field/boundary |
+| IT-05 | `+1.5% CCNL` 雇主配對切換與高通膨 TFR 反勝比較 | `preserved` | Oracle 09 + R230 comparison duality |
+| IT-06 | 互動雙線 SVG 軌跡圖、拖曳檢視年度（含 `getScreenCTM` 精確映射）、交叉年徽章與檢視年即時差額 | `improved` | Chrome CDP 截圖與 smoke |
+| IT-07 | `IT-TFR-CALC-P2-001` 明細稅額口徑分離（基金與 TFR 均拆開「已扣年度稅附註」與「退出稅」，並顯示至分以利逐項對帳） | `corrected` | `verify.mjs` 對帳測試 + 截圖 |
+| IT-08 | `LAW_META` 導出與 `reviewDue`（`2027-01-15`）逾期非阻斷黃條 | `improved` | `stability-lint --strict` 0 warn + `verify.mjs` |
+| IT-09 | `it-tfr-calc.state.v1` ↔ `state.v2` 無損雙向遷移與回退、`it-tfr-calc.language` 保留 | `preserved` | `migration-test.mjs` 回退演練 + `verify.mjs` |
+| IT-10 | `(A)` 類 `IT` `it`+`en` 雙語、`#language` 收進 `?`、`#moreApps` 只在 `?` 底部、`#share` + `copyWithSelection`、`offline.html` 單檔零 CDN | `preserved` | `verify.mjs` + `stability-smoke` 8/8 |
+| IT-11 | 桌機 `1280×800` 雙欄一屏工作台（含完整 4 格明細齊底線）與手機 `390×844` 精簡頂列 | `improved` | Chrome CDP 5 視窗截圖（0 overflow） |
+| IT-12 | 消除舊版 IEEE-754 浮點 0.5 分／0.5 bps 捨入誤差（改由 BigInt `HALF_UP` 計算） | `corrected` | 1,200 組三方對拍 31 筆全數為 1 cent/1 bps 浮點修正 |
+
+### 驗收與品質閘門結果
+- **R0 法規核查**：`check-law-spec.mjs it-tfr-calc --require-r0-verified` → PASS（`R0-VERIFIED`，2 官方來源，5 手算案例）
+- **三方對拍（舊引擎 `HEAD:calc.js` × `calculator-kit` × 獨立 Oracle）**：1,200 組（正常 180／邊界 300／隨機 300／極端 180／守恆變形 180／歷史回歸 60）→ 0 regressions、0 bothWrong、0 invariantFailures（3,600 次檢查）、0 real divergences（31 筆 max 1 cent / 1 bps 差異，經手算核實均為 IEEE-754 浮點半進位修正，如 `boundary-10` 2837.5 bps → 2838、`boundary-67` €8,159.375 → €8,159.38）
+- **變異與回退測試**：M01–M13 與 `M14-comparison-probe` 變異全數攔截；`migration-test.mjs` `v1 → v2 → 修改 → 回退 v1 → v1 新增修改 → 再升 v2` 通過
+- **`node --test tools/verify.mjs`**：21/21 PASS
+- **`verify-calc-app.mjs it-tfr-calc --require-law-spec --smoke`**：PASS（10/10 Oracles、9/9 R230 checks、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 gates**）
+- **Chrome CDP 雙端截圖與自評（評審團 2.1）**：**94 / 100（0 P0 / 0 P1）**；`1280×800`、`390×844`、`844×390`、`offline.html`、`print` 五張皆 0 溢位；滿足 R203 最短路徑
+- **發布紀錄**：依 R162 自動提交並推送 `origin/main`（`v003`），透過 `publish-app.mjs it-tfr-calc --sync --queue` 投遞 `directory-queue`。
+- **已知法規覆核日**：維持 `effectiveTo: 2026-12-31`、`reviewDue: 2027-01-15`（未因換代自動順延）。
+- **跨專案提案（`audit.mjs submit`）**：已投遞 **`R313`**（`id=3474`，`batch-regression.mjs` `comparison` 支援 `maxBenefit`）與 **`R314`**（`id=3475`，`mutation-test.mjs` M14 動態選取既有探針）。

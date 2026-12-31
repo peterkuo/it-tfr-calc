@@ -16,3 +16,9 @@
 
 ## 📥 近期收件區
 - （2026-12-27）首版 v001 · Beta 初始化開發完成，待全項驗收與 GH 發布員統一發布。
+- （2027-01-01）完成 A 軌 `calculator-kit` v1.1.0 同位取代（`v003`）：
+  - **閉式等比級數 BigInt 引擎**：以 `descriptor.json` 220 節點＋6 位元二進位次方（`SCALE = 10^18`、`MS = 10^12`）完整表達 1–45 年複利與 TFR／Fondo 雙軌稅制，無迴圈、零浮點漂移、單次 20 年軌跡僅 ~21ms；並修正舊版 IEEE-754 浮點 0.5 分／0.5 bps 捨入偏差（如 `boundary-10`、`boundary-67`）。
+  - **明細口徑對齊（IT-TFR-CALC-P2-001）**：基金與 TFR 兩欄均將「已扣年度稅（20% 收益稅／17% 重估稅）」移作附註、僅於主欄顯示退出稅並精確至小數 2 位，確保 `stock - exitTax = net` 可直接對帳。
+  - **比較對偶性踩坑**：`webapp-kit` `batch-regression.mjs` 的 `comparison` 探針固定驗證 `Math.min(...totals)`，故描述檔以 `compare.cost` 搭配 `[-fundNetCents, -tfrNetCents]` 對偶表達收益最大化（UI 與 `calc.js` 仍維持正值淨實領與差額）。
+  - **無損遷移與 `fixedHTML` 隔離**：保留 `it-tfr-calc.state.v1` 與 `it-tfr-calc.language`，新增 `state.v2` 並通過雙向回退演練；`app.js` 透過僅含 `.getItem(/.setItem(/.removeItem(` 且各自包 `try/catch` 的代理物件呼叫儲存 API，同時通過 `history.mjs` 隔離檢查與 `stability-lint --strict`（0 error / 0 warn）。
+  - **跨裝置桌機一屏**：`>= 960px` 採雙欄一屏工作台（左控制、右結果＋圖表＋4 格齊底線明細），`390×844` 維持精簡單頁。

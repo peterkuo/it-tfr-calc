@@ -388,3 +388,103 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('LAW_META, reviewDue notice, LAW-SPEC spot checks, and breakdown accounting reconciliation', () => {
+  // LAW_META completeness (R130/R196)
+  for (const k of ['region', 'taxYear', 'effectiveFrom', 'effectiveTo', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.ok(typeof calc.LAW_META[k] === 'string' && calc.LAW_META[k].length > 0, `Missing LAW_META.${k}`);
+  }
+  assert.equal(calc.LAW_META.region, 'IT');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.LAW_META.effectiveTo, '2026-12-31');
+
+  // reviewDue check: before due date is not overdue; after due date triggers notice without blocking calculation
+  const beforeDue = calc.checkLawReviewDue(new Date('2026-12-31T12:00:00Z'));
+  assert.ok(!beforeDue.due && !beforeDue.overdue, 'Expected not due on 2026-12-31');
+  const afterDue = calc.checkLawReviewDue(new Date('2027-02-01T12:00:00Z'));
+  assert.ok(afterDue.due || afterDue.overdue || afterDue.status === 'review-due', 'Expected review due after 2027-01-15');
+
+  // LAW-SPEC 5 independent spot checks via compiled calculator-kit engine
+  const c1 = calc.evaluateDescriptor({ ral: '27000', priorAccumulatedTfrEur: '0' });
+  assert.equal(String(c1.snapshot.outputs.grossAnnualAccrualCents), '200000');
+  const c2 = calc.evaluateDescriptor({ ral: '40500', priorAccumulatedTfrEur: '0' });
+  assert.equal(String(c2.snapshot.outputs.grossAnnualAccrualCents), '300000');
+  const c3 = calc.evaluateDescriptor({ ral: '27000', priorAccumulatedTfrEur: '10000', istatInflation: '2.0' });
+  assert.equal(String(c3.snapshot.outputs.grossRevalRateBps), '300');
+  assert.equal(String(c3.snapshot.outputs.grossRevalCents), '30000');
+  assert.equal(String(c3.snapshot.outputs.revalTax17Cents), '5100');
+  assert.equal(String(c3.snapshot.outputs.netRevalCents), '24900');
+  const c4 = calc.evaluateDescriptor({ ral: '27000', priorAccumulatedTfrEur: '20000', istatInflation: '0.0' });
+  assert.equal(String(c4.snapshot.outputs.grossRevalRateBps), '150');
+  assert.equal(String(c4.snapshot.outputs.grossRevalCents), '30000');
+  assert.equal(String(c4.snapshot.outputs.netRevalCents), '24900');
+  const c5 = calc.evaluateDescriptor({ ral: '27000', priorAccumulatedTfrEur: '10000', istatInflation: '4.0' });
+  assert.equal(String(c5.snapshot.outputs.grossRevalRateBps), '450');
+  assert.equal(String(c5.snapshot.outputs.grossRevalCents), '45000');
+  assert.equal(String(c5.snapshot.outputs.revalTax17Cents), '7650');
+  assert.equal(String(c5.snapshot.outputs.netRevalCents), '37350');
+
+  // Breakdown accounting reconciliation (IT-TFR-CALC-P2-001 fix for both Fund and TFR)
+  for (const scenario of [
+    { ral: 35000, years: 20, istatInflation: 2.0, fundReturn: 4.0, ccnlMatchPct: 0 },
+    { ral: 35000, years: 20, istatInflation: 2.0, fundReturn: 0.0, ccnlMatchPct: 1.5 },
+    { ral: 50000, years: 35, istatInflation: 4.5, fundReturn: -1.5, ccnlMatchPct: 1.5 }
+  ]) {
+    const sim = calc.simulateComparison(scenario);
+    const f = sim.final;
+    assert.ok(Math.abs((f.fundStock - f.fundExitTax) - f.fundNet) <= 0.02, 'Fund stock - exitTax must equal fundNet');
+    assert.ok(Math.abs((f.tfrStock - f.tfrExitTax) - f.tfrNet) <= 0.02, 'TFR stock - exitTax must equal tfrNet');
+  }
+});
+
+test('non-destructive storage migration and bidirectional rollback drill (v1 <-> v2)', () => {
+  const mem = new Map();
+  const storage = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k)
+  };
+  const v1Initial = {
+    schemaVersion: 1,
+    ral: 42000,
+    years: 25,
+    istatInflation: 2.5,
+    fundReturn: 5.0,
+    ccnlMatchPct: 1.5,
+    irpefYear: '2025',
+    deductInps05: false,
+    inspectYear: 18
+  };
+  storage.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(v1Initial));
+  const loaded = calc.migrateAndLoadState(storage);
+  assert.deepEqual(loaded, {
+    ral: 42000,
+    years: 25,
+    istatInflation: 2.5,
+    fundReturn: 5.0,
+    ccnlMatchPct: 1.5,
+    irpefYear: '2025',
+    deductInps05: false,
+    inspectYear: 18
+  });
+  assert.ok(storage.getItem(calc.STORAGE_KEYS.stateV2), 'v2 state created during migration');
+  assert.equal(storage.getItem(calc.STORAGE_KEYS.stateV1), JSON.stringify(v1Initial), 'legacy v1 state preserved untouched');
+
+  // Edit in v2 -> mirror back to v1 -> simulate rollback -> edit in v1 -> re-upgrade to v2
+  calc.persistState(storage, { ...loaded, ral: 55000, years: 30, inspectYear: 22 });
+  storage.removeItem(calc.STORAGE_KEYS.stateV2);
+  const v1AfterRollback = JSON.parse(storage.getItem(calc.STORAGE_KEYS.stateV1));
+  assert.equal(v1AfterRollback.ral, 55000);
+  assert.equal(v1AfterRollback.years, 30);
+  storage.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify({ ...v1AfterRollback, ral: 60000 }));
+  const reupgraded = calc.migrateAndLoadState(storage);
+  assert.equal(reupgraded.ral, 60000);
+  assert.equal(reupgraded.years, 30);
+  assert.equal(reupgraded.inspectYear, 22);
+
+  // Corrupt v2 must remain untouched and fall back cleanly
+  storage.setItem(calc.STORAGE_KEYS.stateV2, '{corrupt');
+  const recovered = calc.migrateAndLoadState(storage);
+  assert.equal(storage.getItem(calc.STORAGE_KEYS.stateV2), '{corrupt');
+  assert.equal(recovered.ral, 60000);
+});

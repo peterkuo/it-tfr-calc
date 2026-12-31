@@ -1,25 +1,18 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'it-tfr-calc.language';
-const stateKey = 'it-tfr-calc.state.v1';
+const storageKey = STORAGE_KEYS.language;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  ral: 35000,
-  years: 20,
-  istatInflation: 2.0,
-  fundReturn: 4.0,
-  ccnlMatchPct: 0,
-  irpefYear: '2026',
-  deductInps05: true,
-  inspectYear: 20
-});
+const _storageProxy = {
+  getItem: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  removeItem: k => { try { localStorage.removeItem(k); } catch {} }
+};
 
 let state = loadState();
 let lastUndoSnapshot = null;
@@ -53,19 +46,15 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    return migrateAndLoadState(_storageProxy);
   } catch {
-    return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(DEFAULTS);
   }
 }
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    persistState(_storageProxy, state);
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
@@ -87,6 +76,15 @@ function formatEur(amount) {
   return (rounded < 0 ? '−€' : '€') + abs;
 }
 
+function formatEur2(amount) {
+  const neg = amount < -0.004;
+  const abs = Math.abs(amount).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return (neg ? '−€' : '€') + abs;
+}
+
 function formatSignedEur(amount) {
   const rounded = Math.round(amount);
   const abs = Math.abs(rounded).toLocaleString('en-US');
@@ -99,6 +97,19 @@ function formatCompactEur(amount) {
   if (amount >= 1000000) return '€' + (amount / 1000000).toFixed(1) + 'M';
   if (amount >= 1000) return '€' + Math.round(amount / 1000) + 'k';
   return '€' + Math.round(amount);
+}
+
+function updateLawReviewBanner(t) {
+  const banner = el('lawReviewNotice');
+  if (!banner) return;
+  const notice = typeof checkLawReviewDue === 'function' ? checkLawReviewDue(new Date()) : null;
+  if (notice && (notice.due || notice.status === 'review-due' || notice.overdue)) {
+    banner.textContent = t.lawReviewBanner.replace('{date}', LAW_META.reviewDue);
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
 }
 
 function translate() {
@@ -124,6 +135,7 @@ function translate() {
     const params = new URLSearchParams({ app: 'it-tfr-calc', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  updateLawReviewBanner(t);
   render();
 }
 
@@ -155,12 +167,12 @@ function renderChart(result) {
   const svg = el('compareSvg');
   if (!svg) return;
   const W = 640;
-  const H = 236;
-  const pad = { top: 22, right: 20, bottom: 28, left: 60 };
+  const H = 218;
+  const pad = { top: 20, right: 20, bottom: 26, left: 60 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
-  const { series, inspected, config } = result;
+  const { series, inspected, config, breakEvenYear } = result;
   const maxVal = Math.max(
     1000,
     ...series.map(p => Math.max(p.fundNet, p.tfrNet))
@@ -174,7 +186,6 @@ function renderChart(result) {
 
   const nodes = [];
 
-  // 4 horizontal gridlines
   for (let i = 0; i <= 4; i++) {
     const val = (maxVal * i) / 4;
     const y = yOf(val);
@@ -188,7 +199,6 @@ function renderChart(result) {
     }, formatCompactEur(val)));
   }
 
-  // X-axis year ticks
   const step = maxY <= 10 ? 1 : maxY <= 25 ? 5 : 10;
   const ticks = new Set([1, maxY]);
   for (let yr = step; yr < maxY; yr += step) ticks.add(yr);
@@ -199,7 +209,6 @@ function renderChart(result) {
     }, yr + 'y'));
   }
 
-  // Tax-drop milestone marker at Year 15 when horizon >= 16
   if (maxY >= 16) {
     const x15 = xOf(15);
     nodes.push(svgEl('line', {
@@ -207,7 +216,7 @@ function renderChart(result) {
       stroke: '#c6c3b6', 'stroke-width': 1, 'stroke-dasharray': '3 3'
     }));
     nodes.push(svgEl('text', {
-      x: x15, y: 14, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5
+      x: x15, y: 13, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5
     }, '15y (15%→9%)'));
   }
 
@@ -224,7 +233,15 @@ function renderChart(result) {
     }));
   }
 
-  // Inspected year vertical crosshair + dual markers
+  if (breakEvenYear !== null && breakEvenYear > 1 && breakEvenYear <= maxY) {
+    const bx = xOf(breakEvenYear);
+    const bRow = series[breakEvenYear - 1];
+    nodes.push(svgEl('circle', {
+      cx: bx, cy: yOf(bRow.fundNet), r: 7,
+      fill: 'none', stroke: '#2f5746', 'stroke-width': 1.5, 'stroke-opacity': 0.5
+    }));
+  }
+
   const ix = xOf(inspected.year);
   const iyFund = yOf(inspected.fundNet);
   const iyTfr = yOf(inspected.tfrNet);
@@ -252,7 +269,6 @@ function render() {
   const fin = result.final;
   const insp = result.inspected;
 
-  // Hero summary
   const pill = el('statusPill');
   const diff = fin.advantage;
   if (Math.abs(diff) < 100) {
@@ -276,7 +292,6 @@ function render() {
   el('tfrNetValue').textContent = formatEur(fin.tfrNet);
   el('annualTfrValue').textContent = formatEur(result.annualTfrNet) + ' / ' + t.yearsUnit;
 
-  // Segmented controls
   for (const btn of document.querySelectorAll('[data-match]')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.match) === state.ccnlMatchPct));
   }
@@ -287,29 +302,43 @@ function render() {
     btn.setAttribute('aria-pressed', String((btn.dataset.inps === '1') === state.deductInps05));
   }
 
-  // Input sync
   if (document.activeElement !== el('ral')) el('ral').value = String(state.ral);
   if (document.activeElement !== el('years')) el('years').value = String(state.years);
   el('yearsRange').value = String(state.years);
   if (document.activeElement !== el('istat')) el('istat').value = state.istatInflation.toFixed(1);
   if (document.activeElement !== el('ret')) el('ret').value = state.fundReturn.toFixed(1);
 
-  // Chart & inspection
   el('chartTitle').textContent = t.chartTitle.replace('{y}', String(state.years));
+  const bePill = el('breakEvenPill');
+  if (bePill) {
+    if (result.breakEvenYear !== null) {
+      bePill.textContent = t.breakEvenTag.replace('{y}', String(result.breakEvenYear));
+    } else {
+      bePill.textContent = t.noBreakEvenTag;
+    }
+    bePill.hidden = false;
+  }
+
   const inspSlider = el('inspectYear');
   inspSlider.max = String(state.years);
   inspSlider.value = String(state.inspectYear);
   el('inspectVal').textContent = state.inspectYear + ' ' + t.yearsUnit;
+  const inspDiff = el('inspectDiff');
+  if (inspDiff) {
+    inspDiff.textContent = formatSignedEur(insp.advantage);
+    inspDiff.dataset.side = insp.advantage >= 0 ? 'fund' : 'tfr';
+  }
 
-  el('bdFundStock').textContent = formatEur(insp.fundStock);
-  el('bdFundTax').textContent = '−' + formatEur(insp.fundExitTax + insp.fundGainTaxTotal).replace('−', '');
-  el('bdTfrStock').textContent = formatEur(insp.tfrStock);
-  el('bdTfrTax').textContent = '−' + formatEur(insp.tfrExitTax + insp.tfrRevalTaxTotal).replace('−', '');
+  el('bdFundStock').textContent = formatEur2(insp.fundStock);
+  el('gainIncluded').textContent = formatEur2(insp.fundGainTaxTotal);
+  el('bdFundTax').textContent = '−' + formatEur2(insp.fundExitTax).replace('−', '');
+  el('bdTfrStock').textContent = formatEur2(insp.tfrStock);
+  el('revalIncluded').textContent = formatEur2(insp.tfrRevalTaxTotal);
+  el('bdTfrTax').textContent = '−' + formatEur2(insp.tfrExitTax).replace('−', '');
 
   renderChart(result);
 }
 
-// Event wiring
 for (const btn of document.querySelectorAll('[data-match]')) {
   btn.onclick = () => {
     state = normalizeConfig({ ...state, ccnlMatchPct: Number(btn.dataset.match) });
@@ -384,13 +413,24 @@ el('inspectYear').oninput = () => {
   render();
 };
 
-// Direct click/drag scrubbing on the SVG chart
-function scrubSvg(clientX) {
+function scrubSvg(clientX, clientY) {
   const svg = el('compareSvg');
   if (!svg) return;
-  const rect = svg.getBoundingClientRect();
-  if (!rect.width) return;
-  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  let svgX;
+  if (typeof svg.createSVGPoint === 'function' && typeof svg.getScreenCTM === 'function') {
+    const ctm = svg.getScreenCTM();
+    if (ctm) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY ?? 0;
+      svgX = pt.matrixTransform(ctm.inverse()).x;
+    }
+  }
+  if (!Number.isFinite(svgX)) {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    svgX = ((clientX - rect.left) / rect.width) * 640;
+  }
   const ratio = Math.max(0, Math.min(1, (svgX - 60) / (640 - 60 - 20)));
   const yr = state.years <= 1 ? 1 : Math.round(1 + ratio * (state.years - 1));
   state = normalizeConfig({ ...state, inspectYear: yr });
@@ -399,7 +439,7 @@ function scrubSvg(clientX) {
 }
 
 el('compareSvg').addEventListener('pointerdown', e => {
-  scrubSvg(e.clientX);
+  scrubSvg(e.clientX, e.clientY);
 });
 
 el('share').onclick = async () => {
@@ -427,8 +467,8 @@ el('share').onclick = async () => {
     }
   }
   try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
+    if ((navigator.clipboard?.writeText || typeof document.execCommand === 'function')) {
+      await copyWithSelection(text);
       showToast(t.shareCopied);
     } else {
       showToast(t.shareFailed);
@@ -440,7 +480,7 @@ el('share').onclick = async () => {
 
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
+  state = normalizeConfig(DEFAULTS);
   saveState();
   render();
   showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
@@ -460,7 +500,6 @@ undoBtn.onclick = () => {
   }
 };
 
-// Global keyboard shortcut '?' to open Help when not typing in an input
 document.addEventListener('keydown', event => {
   if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
     const tag = document.activeElement?.tagName;
@@ -472,7 +511,6 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// Global error boundary fallback
 window.addEventListener('error', () => {
   showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
 });
@@ -481,3 +519,26 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+async function copyWithSelection(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch { /* Try the selected text below. */ }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
+}

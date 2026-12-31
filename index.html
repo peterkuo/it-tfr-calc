@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="IT" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,10 +41,11 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="lawReviewNotice" class="review-notice" role="status" hidden></div>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -118,47 +121,8 @@
           </div>
         </div>
       </div>
-    </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 id="chartTitle" class="chart-title">Net Payout Trajectory</h2>
-        <div class="legend" dir="ltr">
-          <span class="leg-item"><i class="swatch swatch-fund"></i><span data-text="chartLegendFund">Fondo Pensione</span></span>
-          <span class="leg-item"><i class="swatch swatch-tfr"></i><span data-text="chartLegendTfr">TFR in company</span></span>
-        </div>
-      </div>
-
-      <div class="svg-wrap">
-        <svg id="compareSvg" viewBox="0 0 640 236" role="img" aria-label="TFR vs Fondo Pensione net payout chart"></svg>
-      </div>
-
-      <div class="inspect-bar">
-        <label for="inspectYear" class="label" data-text="inspectLabel">Inspect exit at year</label>
-        <strong id="inspectVal" class="num" dir="ltr">20</strong>
-      </div>
-      <input id="inspectYear" type="range" min="1" max="20" step="1" value="20">
-
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdFundStock">Fund gross + return</span>
-          <strong id="bdFundStock" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdFundTax">Fund exit + 20% tax</span>
-          <strong id="bdFundTax" class="num" dir="ltr">−€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdTfrStock">TFR gross + reval.</span>
-          <strong id="bdTfrStock" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdTfrTax">TFR IRPEF + 17% tax</span>
-          <strong id="bdTfrTax" class="num" dir="ltr">−€0</strong>
-        </div>
-      </div>
-
-      <div class="action-row">
+      <div class="action-row controls-actions">
         <button id="share" type="button" class="btn-secondary">
           <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
           <span data-text="share">Share</span>
@@ -167,6 +131,53 @@
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <h2 id="chartTitle" class="chart-title">Net Payout Trajectory</h2>
+          <span id="breakEvenPill" class="be-pill" hidden></span>
+        </div>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-fund"></i><span data-text="chartLegendFund">Fondo Pensione</span></span>
+          <span class="leg-item"><i class="swatch swatch-tfr"></i><span data-text="chartLegendTfr">TFR in company</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="compareSvg" viewBox="0 0 640 218" role="img" aria-label="TFR vs Fondo Pensione net payout chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectYear" class="label" data-text="inspectLabel">Inspect exit at year</label>
+        <div class="inspect-readout">
+          <strong id="inspectVal" class="num" dir="ltr">20</strong>
+          <span id="inspectDiff" class="inspect-diff num" dir="ltr"></span>
+        </div>
+      </div>
+      <input id="inspectYear" type="range" min="1" max="20" step="1" value="20">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdFundStock">Fund gross + return</span>
+          <strong id="bdFundStock" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdFundTax">Fund exit tax</span>
+          <strong id="bdFundTax" class="num" dir="ltr">−€0.00</strong>
+          <small class="bd-note"><span data-text="gainIncluded">20% gain tax already deducted</span> <span id="gainIncluded" dir="ltr"></span></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTfrStock">TFR gross + reval.</span>
+          <strong id="bdTfrStock" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTfrTax">TFR exit tax (IRPEF)</span>
+          <strong id="bdTfrTax" class="num" dir="ltr">−€0.00</strong>
+          <small class="bd-note"><span data-text="revalIncluded">17% reval. tax already deducted</span> <span id="revalIncluded" dir="ltr"></span></small>
+        </div>
+      </div>
+    </section>
   </main>
 
   <dialog aria-labelledby="guide">
@@ -174,6 +185,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <section class="help-section">
       <h3 data-text="irpefHeading">IRPEF Tax Brackets</h3>
